@@ -1,5 +1,7 @@
 # Yard Lights and Alarm with PanelWorks
 
+**Step-by-step on Instructables:** [Yard Lights That Know Dusk From a Burglar: ESP32 + PanelWorks Alarm Panel](https://www.instructables.com/Yard-Lights-That-Know-Dusk-From-a-Burglar-ESP32-Pa/) (entered in the Light up the Night contest)
+
 Outdoor lights that know dusk from a burglar. Each ESP32 node glows softly all night, goes to
 full when its PIR sees someone, and, when you've armed the alarm AWAY, flashes and raises the
 alarm on a [PanelWorks](https://github.com/KK4HFJ/panelworks) panel on your PC.
