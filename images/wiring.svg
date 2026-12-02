@@ -16,8 +16,8 @@
 <!-- PIR -->
 <rect x="40" y="320" width="300" height="100" rx="12" fill="#ffffff" stroke="#d62728" stroke-width="4"/>
 <text x="190" y="355" font-size="24" font-weight="bold" text-anchor="middle" fill="#d62728">PIR (HC-SR501)</text>
-<text x="190" y="385" font-size="18" text-anchor="middle" fill="#444">GND · OUT · VCC 5V (check the label)</text>
-<text x="190" y="408" font-size="16" text-anchor="middle" fill="#666">OUT is 3.3 V: safe on the ESP32</text>
+<text x="190" y="385" font-size="18" text-anchor="middle" fill="#444">GND · OUT · VCC 5 V (NOT 3.3 V)</text>
+<text x="190" y="408" font-size="16" text-anchor="middle" fill="#d62728" font-weight="bold">3.3 V on VCC = false triggers</text>
 <line x1="340" y1="365" x2="455" y2="365" stroke="#d62728" stroke-width="4"/>
 
 <!-- LDR -->
