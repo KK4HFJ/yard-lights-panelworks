@@ -126,7 +126,7 @@ else if (now - since &gt;= settle) ... it's dusk (or dawn)</pre>
 <ol>
 <li>Copy <b>secrets.example.h</b> to <b>secrets.h</b> and put in your Wi-Fi and broker details (and the broker's CA certificate, for TLS on port 8883).</li>
 <li>In <b>config.h</b>: NODE_NAME (one name per lamp, e.g. driveway, backdoor), your light sensor (SENSOR_LDR or SENSOR_BH1750), your lamp (LAMP_BUILTIN for the board's own LED, LAMP_PIXELS with the number of LEDs, or LAMP_PWM), and your latitude, longitude and time zone.</li>
-<li>Pick your board (ESP32 Dev Module or ESP32S3 Dev Module) and upload. On an S3 with native USB, set USB CDC On Boot: Enabled to see the serial monitor.</li>
+<li>Pick your board (ESP32 Dev Module or ESP32S3 Dev Module) and upload. On an S3 with native USB, set USB CDC On Boot: Enabled to see the serial monitor. If the upload only works with BOOT held down (common on S3 boards, including the Axiometa kit), press RESET once after it finishes: the board stays in download mode until you do.</li>
 </ol>
 <p>The serial monitor shows "MQTT connected" and each event as it happens. Cover the light sensor with your hand for 2 minutes and the lamp goes to its glow; wave at the PIR and it goes to full. (The PIR needs its 60 seconds first.)</p>
 <p>It builds for the classic ESP32 at 77 % of the flash and the S3 at 75 %, with all six sensor and lamp combinations compiling cleanly with every warning on.</p>
