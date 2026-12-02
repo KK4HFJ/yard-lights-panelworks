@@ -18,7 +18,7 @@ INTRO = f"""
 <li><b>An alarm when I'm away:</b> arm it AWAY and motion at night flashes the lamps and raises the alarm on my desk</li>
 </ul>
 <p>Each lamp is an <b>ESP32 with a PIR and a light sensor</b>, and it makes every one of those decisions itself, so the lights keep working with the Wi-Fi, the broker or the PC down. The PC runs an alarm panel I drew in <a href="{PW}">PanelWorks</a>, my free Visual Basic-style panel builder for Python: a map of the yard with the lamps glowing at their real brightness, OFF / HOME / AWAY buttons with an exit delay, a log of every event, and <b>TROUBLE</b> when a node goes quiet.</p>
-<p>No hardware? A simulator in the project plays two lamps through a whole night in a few minutes (dusk, a cat, a car, and someone walking round the house at 1:30 am), so you can try the panel tonight. Everything is on GitHub: <a href="{REPO}">{REPO}</a></p>
+<p>I built and tested it on two real nodes on my bench in Iraq: an Axiometa ESP32-S3 kit with a 5x5 LED matrix as the "driveway", and a plain ESP32 on a breadboard with an HC-SR501 PIR and a CDS cell as the "back door". No hardware? A simulator in the project plays two lamps through a whole night in a few minutes (dusk, a cat, a car, and someone walking round the house at 1:30 am), so you can try the panel tonight. Everything is on GitHub: <a href="{REPO}">{REPO}</a></p>
 """
 
 SUPPLIES = f"""
@@ -53,16 +53,16 @@ STEPS = [
 </ul>
 <p>Shut the panel and the lamps carry on exactly as before. The network code runs in its own FreeRTOS task, so even a slow reconnect to the broker never holds up the lights.</p>
 """),
-    ("Parts and Wiring", ["wiring.png"], """
+    ("Parts and Wiring", ["wiring.png", "photo-classic-breadboard.jpg"], """
 <p>Pick one light sensor and one lamp per node:</p>
 <ul>
-<li><b>PIR:</b> on most HC-SR501 boards the pins are GND, OUT, VCC (the labels are under the white dome: it pops off). VCC to 5 V, OUT to GPIO 25 (S3: GPIO 4). The output is 3.3 V, so it goes straight to the ESP32. Set the jumper to H (repeat trigger) and the time pot fully anticlockwise: the sketch does the hold.</li>
-<li><b>LDR module:</b> 3.3 V (not 5 V), GND, signal to GPIO 34 (S3: GPIO 1). It must be an ADC1 pin: ADC2 can't be read while Wi-Fi is on. An LDR reads 0 to 100 %, not lux. Some modules (the KY-018 type) read lower in brighter light: cover it, and if the % goes up, set LDR_INVERT in config.h.</li>
+<li><b>PIR:</b> on most HC-SR501 boards the pins are GND, OUT, VCC (the labels are under the white dome: it pops off). VCC to 5 V, OUT to GPIO 25 (S3: GPIO 4). The output is 3.3 V, so it goes straight to the ESP32. Set the jumper to H (repeat trigger) and <b>both pots fully anticlockwise</b>: the sketch does the hold.</li>
+<li><b>LDR module:</b> 3.3 V (not 5 V), GND, signal to GPIO 34 (S3: GPIO 1). It must be an ADC1 pin: ADC2 can't be read while Wi-Fi is on. An LDR reads 0 to 100 %, not lux. Some modules (the KY-018 type, pins S, middle, -) read lower in brighter light: cover it, and if the % goes up, set LDR_INVERT in config.h. Mine read 68-70 % in room light and only 39-43 % covered once inverted, so LDR_INVERT also moves the dark/day thresholds to 45/55 %.</li>
 <li><b>or BH1750:</b> 3.3 V, GND, SDA/SCL to 21/22 (S3: 8/9). It reads real lux, and because it's on I2C the sketch knows when it stops answering.</li>
 <li><b>WS2812 pixels:</b> DIN through 330 ohms to GPIO 26 (S3: GPIO 48 is the onboard RGB LED), 5 V and GND from the supply, with a 1000 uF capacitor across the strip's power.</li>
 <li><b>or a 12 V LED lamp:</b> an IRLB8721 MOSFET (fully on from a 3.3 V gate): gate through 100 ohms from GPIO 32 (S3: GPIO 5) with 10 k to GND, lamp between +12 V and the drain, source to GND. GND is shared with the ESP32. A buck converter makes the ESP32's 5 V from the same 12 V, which suits a solar battery nicely.</li>
 </ul>
-<p><b>Just testing?</b> You don't need a lamp at all: with LAMP_BUILTIN (the default on a classic ESP32) the board's own LED on GPIO 2 glows, brightens and flashes exactly as a floodlight would.</p><p><b>Mains floodlights:</b> only through a listed relay or smart-switch module, and never with PWM. You lose the dimming: ON or OFF.</p>
+<p><b>An Axiometa Genesis Mini kit</b> needs no wiring at all: set BOARD_AXIOMETA, put the CDS module in port 4 and the 5x5 LED matrix in port 3, and the matrix is the lamp (a PIR goes on port 2 in place of the buzzer).</p><p><b>Keep the PIR away from the ESP32.</b> On my bench an HC-SR501 sitting next to the board false-triggered every 3.5 seconds with nobody in the room. The ESP32's Wi-Fi bursts upset it. Moving it 20 cm away and turning both pots fully anticlockwise stopped it; outdoors, give it its own short cable.</p><p><b>Just testing?</b> You don't need a lamp at all: with LAMP_BUILTIN (the default on a classic ESP32) the board's own LED on GPIO 2 glows, brightens and flashes exactly as a floodlight would.</p><p><b>Mains floodlights:</b> only through a listed relay or smart-switch module, and never with PWM. You lose the dimming: ON or OFF.</p>
 <p><b>Where the light sensor goes:</b> shaded, looking at the sky, never at its own lamp. Step 4 shows what happens if it can see the lamp anyway.</p>
 """),
     ("Is It Dark? Hysteresis and a Settle Timer", ["dusk-hysteresis.png"], """
@@ -86,7 +86,7 @@ else if (now - since &gt;= settle) ... it's dusk (or dawn)</pre>
 <li>Still bright with the lamp off: it really is morning. Lamp off, "dawn" event.</li>
 <li>Dark again: it was looking at itself. Lamp back on, and a <b>self_light</b> event goes to the panel, which logs "sensor sees its own lamp: move or shade it". It won't try again for 15 minutes, so a badly placed sensor costs you one 5-second blink every quarter of an hour or so, not a strobe.</li>
 </ul>
-<p>The fix is still to move the sensor, but now the system tells you so instead of flickering.</p>
+<p>This isn't theory. On the Axiometa kit the CDS module sits right beside the LED matrix, and with the matrix at full it pushed its own light reading from 69 % to 92 %: plenty to fool a plain dusk-to-dawn switch. With the dawn test, the real dawn still came through cleanly: lamp off for 5 seconds, then "dawn".</p><p>The fix is still to move the sensor, but now the system tells you so instead of flickering.</p>
 """),
     ("A Back-Up for a Dead Sensor: Working Out Sunset", [], """
 <p>Sensors die. An LDR's wire breaks and reads zero; a BH1750 stops answering on I2C. If "is it dark?" depended only on the sensor, a dead one could leave the yard black all night, or lit all day.</p>
@@ -101,13 +101,13 @@ else if (now - since &gt;= settle) ... it's dusk (or dawn)</pre>
 <p>I checked it against the astral library for my farm in Tennessee, a town in northern New York, and Balad in Iraq, where I'm working as I write this, on the shortest day, the longest day and the equinox: it agrees within 2 minutes every time, which is plenty for a porch light. It also knows when there's no sunrise at all (Svalbard in December).</p>
 <p>If the sensor fails, the node raises a sensor_fault event and follows the sun until the sensor comes back. If it hasn't got the time yet (no internet), it keeps its last answer.</p>
 """),
-    ("Motion, Fades, and Why 15 % Looks Brighter Than 15 %", [], """
+    ("Motion, Fades, and Why 15 % Looks Brighter Than 15 %", ["photo-axiometa-matrix-close.jpg"], """
 <p><b>Motion:</b> on a rising edge from the PIR the lamp goes to full, and a 3-minute hold timer restarts with every movement, so it stays on while you're unloading the car and goes back to glow 3 minutes after you stop. The PIR is ignored for its first 60 seconds after power-up, because they false-trigger while they warm up.</p>
 <p><b>Fades:</b> the lamp rises to full in about 1.5 s and falls in about 4 s. A fast rise lights you up when you need it; a slow fall doesn't make you jump.</p>
 <p><b>Gamma:</b> our eyes respond roughly to the logarithm of the light, not the light itself. Feed an LED 15 % power and it looks nearly half as bright as full, and the top half of a fade looks like nothing is happening. So the sketch maps "percent brightness" to "percent power" through a gamma curve:</p>
 <pre>power = (brightness / 100) ^ 2.2</pre>
 <p>15 % brightness becomes 1.5 % power: a real glow, not a floodlight. The 12 V lamp's PWM runs at 20 kHz (above hearing, so the lamp doesn't whine) with 10-bit resolution, which leaves enough steps at the dim end for that.</p>
-<p>You can change the glow level, the hold time, the thresholds and the alarm flash over MQTT (home/yard/&lt;node&gt;/config/set with JSON), and the node keeps them in flash.</p>
+<p>On my bench the hold came out at exactly 3 minutes after the last wave (08:07:51 to 08:10:51), and the fade back down is gentle enough that you notice the light going, not a snap.</p><p>You can change the glow level, the hold time, the thresholds and the alarm flash over MQTT (home/yard/&lt;node&gt;/config/set with JSON), and the node keeps them in flash.</p>
 """),
     ("Arming: OFF, HOME and AWAY", ["panel-exit-delay.png"], """
 <p>The alarm has three modes, sent by the panel on <b>home/alarm/mode</b>:</p>
@@ -117,7 +117,7 @@ else if (now - since &gt;= settle) ... it's dusk (or dawn)</pre>
 <li><b>AWAY:</b> motion at night sets off the alarm on that node: the lamp flashes at 1 Hz for 30 seconds, then stays at full for 10 minutes (or until you disarm), and an "alarm" event goes to the panel. In daylight the alarm is still raised, but the lamp stays off.</li>
 </ul>
 <p>Pressing AWAY starts a <b>30-second exit delay</b>; the panel sends AWAY only when it runs out, and OFF cancels it. Disarming (OFF or HOME) ends the alarm on every node.</p>
-<p>The alarm decision is made on the node, not the panel, so with the PC off the lamps still flash at an intruder. The panel is how you hear about it.</p>
+<p>One lesson from the bench: the node only accepts the exact words OFF, HOME and AWAY. My first version treated anything else as OFF, and clearing the retained mode on the broker sends an empty message, which quietly disarmed the yard. Now an empty or garbled message is ignored, and the saved mode stays put.</p><p>The alarm decision is made on the node, not the panel, so with the PC off the lamps still flash at an intruder. The panel is how you hear about it.</p>
 <p>And when you switch a lamp ON or OFF by hand from the panel, it goes back to AUTO by itself after an hour, so nobody leaves the porch light off for a week by accident. An alarm overrides a manual OFF.</p>
 """),
     ("Flash the ESP32", [], """
@@ -151,16 +151,16 @@ mosquitto_pub -t sim/yard/backdoor/fault -m 1</pre>
 <li><b>The log is a Data control and a Grid</b> with no SQL to write: f.datLog.Log({"zone": ..., "event": ...}) adds a row to a SQLite file, and the Grid bound to it shows the newest 200.</li>
 <li><b>Gauges and a Chart</b> follow each lamp's brightness.</li>
 </ul>
-<p>When an alarm comes in, the panel lists every zone that tripped, flashes, and beeps every second until you press OFF or HOME. It stays latched even after the node's own 10-minute alarm ends: an alarm panel shouldn't forget it went off.</p>
+<p>While a lamp flashes, the node sends one state message saying "flash" instead of one every half second (my first version sent 62 in 30 seconds), and the panel animates the flashing on the map and the gauge itself.</p><p>When an alarm comes in, the panel lists every zone that tripped, flashes, and beeps every second until you press OFF or HOME. It stays latched even after the node's own 10-minute alarm ends: an alarm panel shouldn't forget it went off.</p>
 """),
-    ("TROUBLE: Telling All Clear From I Can't See", ["panel-trouble.png"], """
+    ("TROUBLE: Telling All Clear From I Can't See", ["panel-trouble.png", "panel-real-nodes.png"], """
 <p>The most dangerous thing an alarm panel can show is "all clear" when it actually can't see. If a node's power fails or its Wi-Fi dies, the yard goes quiet, and quiet looks exactly like safe.</p>
 <p>So the panel watches its nodes two ways:</p>
 <ul>
 <li><b>Last Will:</b> each node registers "offline" as its Last Will when it connects. If it vanishes, the broker publishes that for it, and the panel shows TROUBLE straight away.</li>
 <li><b>A heartbeat:</b> nodes publish their state at least every 30 seconds. No word for 90 seconds is TROUBLE too, which catches a node that's alive but stuck, or a broker that's lost it without noticing.</li>
 </ul>
-<p>The lamp on the map turns amber, its frame says "no word from the node", and the alarm frame says which node it is. When it comes back, TROUBLE clears by itself, and both ends are in the log.</p>
+<p>Both turned out to matter. To test it, my broker's login for the lamps was switched off for 3 minutes. Mosquitto dropped both nodes, but it doesn't send a Last Will for clients it drops itself, so it was the 90-second heartbeat that put TROUBLE on the panel (the second screenshot is the real panel: TROUBLE at 02:39, back online the same minute). Meanwhile the lamps kept working on their own: three walks past the back door lit it, and the node sent those motion events, with their original times, the moment it reconnected.</p><p>The lamp on the map turns amber, its frame says "no word from the node", and the alarm frame says which node it is. When it comes back, TROUBLE clears by itself, and both ends are in the log.</p>
 <p>Real alarm panels have done this for decades with end-of-line resistors on every zone. MQTT gives us the same idea for free.</p>
 """),
     ("Testing It, and Going Further", [], f"""
@@ -168,13 +168,13 @@ mosquitto_pub -t sim/yard/backdoor/fault -m 1</pre>
 <ul>
 <li><b>53 checks</b> of the logic and the sun maths on a PC (test/test_yardlight.cpp): dusk and dawn, the cloud, the self-light test, motion and hold, the alarm flash, manual override, sensor faults, the millis() wrap, and the sun for three places on three dates.</li>
 <li><b>A parity test</b> proving the simulator's Python logic gives the same answers as the C++ on 60 random nights.</li>
-<li><b>32 end-to-end checks</b> of the panel against the simulator, driven through PanelWorks' built-in MCP server the way a person would click it: arming, exit delay, alarm, flashing, disarm, TROUBLE, sensor fault, the log.</li>
+<li><b>Nine hardware checks</b> on the two real nodes over TLS: boot, sensor readings, dusk, motion and hold, dawn, the alarm flash and arming across a reset, manual switching, the panel, and losing the broker. All passed after one fix (the empty-message disarm).</li><li><b>35 end-to-end checks</b> of the panel against the simulator, driven through PanelWorks' built-in MCP server the way a person would click it: arming, exit delay, alarm, flashing, disarm, TROUBLE, sensor fault, the log.</li>
 </ul>
 <p>Ideas for next:</p>
 <ul>
 <li><b>More zones:</b> add a node name to ZONES at the top of YardAlarm.py and give it a spot on the map.</li>
 <li><b>A siren:</b> the alarm event is on MQTT, so a relay node can sound a siren on home/yard/+/event.</li>
-<li><b>Your phone:</b> python -m panelworks YardAlarm.json --web --pin 4321 serves the panel to your phone on the home Wi-Fi.</li>
+<li><b>A broker with TLS:</b> start YardAlarm-tls.json instead, with YARD_CA pointing at your broker's CA certificate.</li><li><b>Your phone:</b> python -m panelworks YardAlarm.json --web --pin 4321 serves the panel to your phone on the home Wi-Fi.</li>
 <li><b>Solar:</b> the 12 V version runs straight off a small solar battery; the glow at 1.5 % power costs almost nothing.</li>
 </ul>
 <p>All the code, the simulator, the tests and these screenshots are MIT-licensed on GitHub: <a href="{REPO}">{REPO}</a>. Questions and improvements are welcome in the comments.</p>
@@ -199,6 +199,7 @@ def one_line(html):
 if __name__ == "__main__":
     data = {"title": TITLE, "intro": one_line(INTRO), "supplies": one_line(SUPPLIES),
             "steps": [{"title": t, "images": [RAW + i for i in imgs], "html": one_line(h)} for t, imgs, h in STEPS],
-            "cover": RAW + "panel-alarm.png", "intro_images": [RAW + "panel-alarm.png", RAW + "panel-night.png"]}
+            "cover": RAW + "photo-axiometa-on-desk.jpg",
+            "intro_images": [RAW + "photo-axiometa-on-desk.jpg", RAW + "panel-alarm.png"]}
     json.dump(data, open("instructable.json", "w"), indent=1)
     print(len(TITLE), "chars in title;", len(data["steps"]), "steps")

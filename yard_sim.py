@@ -255,9 +255,7 @@ class SimNode:
         sun_down = m < rise or m >= sset
         lvl = self.logic.update(now, motion, self.light, not self.fault, True, sun_down)
         if self.logic.flashing:
-            # The logic flashes at 1 Hz in sim time; at 60x that's a blur, so the sim
-            # shows the flash at 1 Hz in real time instead. (The ESP32 has no such problem.)
-            lvl = 100 if int(time.monotonic() * 2) % 2 == 0 else 0
+            lvl = 100                         # like the node: report "flash", the panel animates it
         self.level = lvl
         ev = self.logic.take_events()
         for bit, name in EVENT_NAMES:
@@ -270,12 +268,12 @@ class SimNode:
 
     def publish_state(self, sim_s, motion, force=False):
         L = self.logic
-        key = (self.level, L.dark, motion, L.mode, L.alarm, L.manual, L.sensor_ok, L.testing)
+        key = (self.level, L.flashing, L.dark, motion, L.mode, L.alarm, L.manual, L.sensor_ok, L.testing)
         if not force and key == self.last_key and sim_s - self.last_state < 30:
             return
         self.last_key, self.last_state = key, sim_s
         self.sim.pub(f"{self.root}/state", json.dumps({
-            "level": self.level, "dark": L.dark, "light": round(self.light, 1), "unit": self.unit,
+            "level": self.level, "flash": L.flashing, "dark": L.dark, "light": round(self.light, 1), "unit": self.unit,
             "light_ok": L.sensor_ok, "src": "sensor" if L.sensor_ok else "sun", "motion": motion,
             "mode": MODE_NAMES[L.mode], "alarm": L.alarm, "manual": MANUAL_NAMES[L.manual],
             "testing": L.testing, "rise": "06:50", "set": "17:00", "rssi": -58,
@@ -341,7 +339,9 @@ class Sim:
         with self.lock:
             now_s = self.sim_now()
             if msg.topic == "home/alarm/mode":
-                m = {"AWAY": MODE_AWAY, "HOME": MODE_HOME}.get(p.upper(), MODE_OFF)
+                m = {"AWAY": MODE_AWAY, "HOME": MODE_HOME, "OFF": MODE_OFF}.get(p.upper())
+                if m is None:          # empty (a cleared retained mode) or garbled: ignore, like the node
+                    return
                 for n in self.nodes.values():
                     if m != n.logic.mode:
                         n.logic.set_mode(m, n.ms(now_s))
@@ -349,8 +349,9 @@ class Sim:
             elif parts[0] == "home" and parts[2] in self.nodes:
                 n = self.nodes[parts[2]]
                 if parts[3:] == ["light", "set"]:
-                    m = {"ON": MAN_ON, "OFF": MAN_OFF}.get(p.upper(), MAN_AUTO)
-                    n.logic.set_manual(m, n.ms(now_s))
+                    m = {"ON": MAN_ON, "OFF": MAN_OFF, "AUTO": MAN_AUTO}.get(p.upper())
+                    if m is not None:
+                        n.logic.set_manual(m, n.ms(now_s))
                 elif parts[3:] == ["config", "set"]:
                     try:
                         d = json.loads(p)

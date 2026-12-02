@@ -15,11 +15,11 @@ arms, logs, and shows **TROUBLE** when a node goes quiet.
 | Path | What it is |
 |---|---|
 | `firmware/yard_light/` | The ESP32 sketch. `yardlight.h` is the light logic, `sun.h` sunrise/sunset (NOAA). Edit `config.h`; copy `secrets.example.h` to `secrets.h`. |
-| `YardAlarm.json`, `YardAlarm.py` | The PanelWorks panel: yard map, OFF/HOME/AWAY, per-zone frames, chart, event log. |
+| `YardAlarm.json`, `YardAlarm.py` | The PanelWorks panel: yard map, OFF/HOME/AWAY, per-zone frames, chart, event log. `YardAlarm-tls.json` is the same panel for a TLS broker (port 8883, CA file in `YARD_CA`). |
 | `yard_sim.py` | Two pretend nodes and a night in fast-forward (dusk, a cat, a car, an intruder). |
 | `test/test_yardlight.cpp` | 53 PC checks of the logic and the sun maths. |
 | `test/parity_test.py` | Proves `yard_sim.py`'s Python copy of the logic matches `yardlight.h` step for step. |
-| `test/panel_test.py` | 32 end-to-end checks of the panel against the simulator, through PanelWorks' MCP server. |
+| `test/panel_test.py` | 35 end-to-end checks of the panel against the simulator, through PanelWorks' MCP server. |
 | `docs/` | The Instructable's text and the chart script. |
 
 ## Try it with no hardware
@@ -57,7 +57,9 @@ Any ESP32 or ESP32-S3, Arduino core 3.x. Libraries: PubSubClient, ArduinoJson 7,
 
 ![Wiring](images/wiring.png)
 
-In `config.h`: `NODE_NAME`, one of `SENSOR_LDR` / `SENSOR_BH1750`, one of `LAMP_BUILTIN` /
+Tested on real hardware (2 Dec 2026): an Axiometa Genesis Mini (`BOARD_AXIOMETA`: CDS in P4, 5x5 matrix in P3 as the lamp) and a classic ESP32 (HC-SR501 on GPIO 25, KY-018 CDS on GPIO 34 with `LDR_INVERT`, onboard LED). Keep the PIR ~20 cm from the ESP32 and start with both its pots fully anticlockwise; next to the board it false-triggered.
+
+In `config.h`: `NODE_NAME` (or build with `-DNODE_NAME=\"backdoor\"`), one of `SENSOR_LDR` / `SENSOR_BH1750`, one of `LAMP_BUILTIN` /
 `LAMP_PIXELS n` / `LAMP_PWM`, `LDR_INVERT` if your LDR module reads lower in light, your latitude, longitude and time zone. Axiometa Genesis Mini: add
 `#define BOARD_AXIOMETA` above the pin section.
 

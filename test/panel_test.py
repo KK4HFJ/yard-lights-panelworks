@@ -149,11 +149,21 @@ async def main():
             ok = await wait_for(lambda: _contains(get("lblArm", "Caption"), "ALARM: Back door"))
             check(ok, "AWAY + motion: ALARM on the panel", await get("lblArm", "Caption"))
             check(node("backdoor").get("alarm") is True, "the node reports alarm", node("backdoor"))
+            check(node("backdoor").get("flash") is True, "the node reports flash once, not every edge",
+                  node("backdoor"))
             levels = set()
             for _ in range(12):
-                levels.add(node("backdoor").get("level"))
-                await asyncio.sleep(0.004 * 60)
-            check({0, 100} <= levels, "the lamp flashes (0 and 100 seen)", levels)
+                levels.add(await get("gauBackdoor", "Value"))
+                await asyncio.sleep(0.25)
+            check({0, 100} <= {int(float(v)) for v in levels}, "the panel animates the flash (0 and 100)", levels)
+
+            # a cleared retained mode (empty payload) must not disarm the nodes
+            bus.publish("home/alarm/mode", "", retain=True)
+            await asyncio.sleep(1)
+            check(node("backdoor").get("mode") == "AWAY", "empty mode payload: still AWAY", node("backdoor").get("mode"))
+            bus.publish("home/alarm/mode", "ARMED")
+            await asyncio.sleep(1)
+            check(node("backdoor").get("mode") == "AWAY", "garbled mode payload: still AWAY", node("backdoor").get("mode"))
             rows = str(await get("grdLog", "Rows"))
             check("ALARM" in rows and "Back door" in rows, "log has the ALARM", rows[:200])
 

@@ -252,10 +252,18 @@ void handleIncoming() {
     String t = m.topic, p = m.payload;
     p.trim(); p.toUpperCase();
     if (t == "home/alarm/mode") {
-      yard::Mode md = p == "AWAY" ? yard::MODE_AWAY : p == "HOME" ? yard::MODE_HOME : yard::MODE_OFF;
+      // Only OFF / HOME / AWAY change the mode. An empty message (a cleared retained mode) or a
+      // garbled one must not disarm the yard, nor overwrite the saved mode. (Found on the bench.)
+      yard::Mode md;
+      if (p == "AWAY") md = yard::MODE_AWAY;
+      else if (p == "HOME") md = yard::MODE_HOME;
+      else if (p == "OFF") md = yard::MODE_OFF;
+      else continue;
       if (md != logic.mode()) { logic.setMode(md, millis()); prefs.putUChar("mode", md); }
     } else if (t == ROOT + "/light/set") {
-      logic.setManual(p == "ON" ? yard::MAN_ON : p == "OFF" ? yard::MAN_OFF : yard::MAN_AUTO, millis());
+      if (p == "ON") logic.setManual(yard::MAN_ON, millis());
+      else if (p == "OFF") logic.setManual(yard::MAN_OFF, millis());
+      else if (p == "AUTO") logic.setManual(yard::MAN_AUTO, millis());
     } else if (t == ROOT + "/config/set") {
       applyConfig(m.payload);
     }
@@ -269,12 +277,16 @@ String lastKey; uint32_t lastState = 0;
 void publishState(bool force) {
   // Publish on any change that matters, and every 30 s anyway (the panel's heartbeat).
   char key[64];
-  snprintf(key, sizeof key, "%d%d%d%d%d%d%d%d", logic.level(), logic.dark(), motionNow, logic.mode(),
+  // While the alarm flashes, the level changes twice a second: report "flash" once instead of
+  // every edge (62 messages in 30 s on the bench), and let the panel draw the flashing.
+  int lvlKey = logic.flashing() ? 255 : logic.level();
+  snprintf(key, sizeof key, "%d%d%d%d%d%d%d%d", lvlKey, logic.dark(), motionNow, logic.mode(),
            logic.alarm(), logic.manual(), lightOk, logic.testing());
   if (!force && lastKey == key && millis() - lastState < 30000) return;
   lastKey = key; lastState = millis();
   JsonDocument d;
-  d["level"] = logic.level(); d["dark"] = logic.dark();
+  d["level"] = logic.flashing() ? 100 : logic.level(); d["dark"] = logic.dark();
+  d["flash"] = logic.flashing();
   d["light"] = roundf(lightNow * 10) / 10; d["unit"] = UNIT; d["light_ok"] = lightOk;
   d["src"] = lightOk ? "sensor" : (sunKnown ? "sun" : "last");
   d["motion"] = motionNow; d["mode"] = yard::modeName(logic.mode());

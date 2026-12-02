@@ -191,7 +191,7 @@ def tmrTick_Timer(f):
     if alarm_zones and blink:
         bell(f)
     if blink:                                          # one chart point a second
-        f.chtLamps.Value = state["driveway"].get("level", 0)
+        f.chtLamps.Value = state["driveway"].get("level", 0)    # a flash charts as full
         f.chtLamps.Value2 = state["backdoor"].get("level", 0)
     show(f)
 
@@ -223,6 +223,13 @@ def picYard_Click(f, x, y):
 
 # ---- what the panel shows ----------------------------------------------------------------------
 
+def level_of(s):
+    """The lamp level to show. A flashing alarm is sent once as "flash": the panel animates it."""
+    if s.get("flash"):
+        return 100 if blink else 0
+    return s.get("level", 0)
+
+
 def show(f):
     # the alarm frame
     if alarm_zones:
@@ -253,7 +260,7 @@ def show(f):
     for z, info in ZONES.items():
         s = state[z]
         key = info["name"].replace(" ", "")              # "Driveway", "Backdoor"
-        f[f"gau{key}"].Value = s.get("level", 0)
+        f[f"gau{key}"].Value = level_of(s)
         if trouble(z):
             text = "TROUBLE\nno word from\nthe node"
         elif not s:
@@ -295,7 +302,7 @@ def draw(f):
     for z, info in ZONES.items():
         s = state[z]
         x, y = info["lamp"]
-        lvl = s.get("level", 0) / 100.0
+        lvl = level_of(s) / 100.0
         glow = math.sqrt(lvl)                     # eyes again: 15 % power looks far brighter than 15 %
         if lvl > 0:
             for r, t in ((17, 0.30), (12, 0.50), (8, 0.75), (4.5, 1.0)):
@@ -304,7 +311,7 @@ def draw(f):
     for z, info in ZONES.items():
         s = state[z]
         x, y = info["lamp"]
-        lvl = s.get("level", 0) / 100.0
+        lvl = level_of(s) / 100.0
         look = info["look"]
         pts = [(x, y)] + [(x + 15 * math.cos(math.radians(a)), y - 15 * math.sin(math.radians(a)))
                           for a in range(look - 30, look + 31, 5)]
@@ -318,11 +325,11 @@ def draw(f):
         if trouble(z):
             label += "  TROUBLE"
         elif s:
-            label += f"  {s.get('level', 0)} %"
+            label += "  FLASHING" if s.get("flash") else f"  {s.get('level', 0)} %"
             if s.get("manual") not in (None, "AUTO"):
                 label += f" ({s['manual']})"
         ty = y + 6 if look == 270 else y - 6
-        p.Print(label, x + 4, ty, "#ffe9a8" if dark else "black", anchor="w")
+        p.Print(label, x + 13, ty, "#ffe9a8" if dark else "black", anchor="w")   # clear of the PIR cone
         if z in alarm_zones and blink:
             p.Circle(x, y, 7, "red", width=3)
     p.Print("night" if dark else "day", 3, 3, "#9fb0c8" if dark else "#20301a", anchor="nw")

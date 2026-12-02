@@ -4,7 +4,9 @@
 
 // ---- Which node is this? ---------------------------------------------------------------
 // One node per area. Its MQTT topics are home/yard/<NODE_NAME>/...
-#define NODE_NAME "driveway"
+#ifndef NODE_NAME                           // or build with -DNODE_NAME=\"backdoor\"
+  #define NODE_NAME "driveway"
+#endif
 
 // ---- Light sensor: pick one -----------------------------------------------------------
 // #define SENSOR_LDR     // an LDR (CdS cell) module on an analog pin. Reads 0-100 %, not lux.
@@ -20,8 +22,11 @@
 // #define LAMP_BUILTIN    // the board's own LED on GPIO 2 (classic ESP32 DevKit), dimmed by PWM
 // #define LAMP_PIXELS 30  // WS2812 / NeoPixel LEDs: how many (1 = an S3 board's onboard RGB LED)
 // #define LAMP_PWM        // a 12 V LED lamp through a logic-level MOSFET (see the wiring diagram)
+#if !defined(LAMP_PIXELS) && !defined(LAMP_PWM) && !defined(LAMP_BUILTIN) && defined(BOARD_AXIOMETA)
+  #define LAMP_PIXELS 25  // the Axiometa's 5x5 matrix module
+#endif
 #if !defined(LAMP_PIXELS) && !defined(LAMP_PWM) && !defined(LAMP_BUILTIN)
-  #if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(BOARD_AXIOMETA)
+  #if defined(CONFIG_IDF_TARGET_ESP32S3)
     #define LAMP_PIXELS 1 // the default on an S3: its onboard RGB LED, for a bench test
   #else
     #define LAMP_BUILTIN  // the default on a classic ESP32: its onboard LED
@@ -38,11 +43,11 @@
 
 // ---- Pins ------------------------------------------------------------------------------
 #if defined(BOARD_AXIOMETA)                 // Axiometa Genesis Mini (ESP32-S3)
-  #define PIN_PIR     16                    // a module port's IO1 (P3, in place of the DHT11)
+  #define PIN_PIR     7                     // a PIR on P2 IO0 (in place of the buzzer)
   #define PIN_LDR     1                     // CDS light sensor module in P4, IO0 (ADC1)
   #define PIN_SDA     8
   #define PIN_SCL     9
-  #define PIN_PIXELS  21                    // onboard RGB LED
+  #define PIN_PIXELS  16                    // the 5x5 LED matrix module in P3 (data on IO1)
   #define PIN_LAMP    5
 #elif defined(CONFIG_IDF_TARGET_ESP32S3)    // ESP32-S3-DevKitC and similar
   #define PIN_PIR     4
@@ -79,6 +84,11 @@
   #define DEFAULT_DARK_ON   10.0   // lux: below this it's dusk
   #define DEFAULT_DARK_OFF  30.0   // lux: above this it's day
 #else
-  #define DEFAULT_DARK_ON   15.0   // % of the LDR's range
-  #define DEFAULT_DARK_OFF  25.0
+  #if defined(LDR_INVERT)
+    #define DEFAULT_DARK_ON   45.0   // the KY-018 type has a narrow range: measured 68-70 % lit,
+    #define DEFAULT_DARK_OFF  55.0   // 39-43 % covered (after inverting)
+  #else
+    #define DEFAULT_DARK_ON   15.0   // % of the LDR's range (the Axiometa CDS module reads ~70 %
+    #define DEFAULT_DARK_OFF  25.0   // in room light, ~11 % covered)
+  #endif
 #endif
