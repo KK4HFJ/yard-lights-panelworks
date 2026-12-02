@@ -33,7 +33,7 @@ SUPPLIES = f"""
 <li>An ESP32 dev board, classic (WROOM-32) or ESP32-S3</li>
 <li>A PIR motion sensor: HC-SR501 (adjustable) or AM312 (tiny)</li>
 <li>A light sensor: an LDR (photoresistor) module with an analog output, or a BH1750 lux sensor</li>
-<li>A lamp: WS2812 / NeoPixel LEDs (an S3's onboard RGB LED is enough to test with), or a 12 V LED lamp with an IRLB8721 logic-level MOSFET, a 100 ohm and a 10 k resistor</li>
+<li>A lamp: to start, the dev board's own LED (GPIO 2 on a classic ESP32, the RGB LED on an S3); then WS2812 / NeoPixel LEDs, or a 12 V LED lamp with an IRLB8721 logic-level MOSFET, a 100 ohm and a 10 k resistor</li>
 <li>A 5 V supply (or a 12 V supply and a 12 V to 5 V buck converter for the 12 V lamp)</li>
 <li>For outdoors: a weatherproof box and cable glands</li>
 </ul></li>
@@ -56,13 +56,13 @@ STEPS = [
     ("Parts and Wiring", ["wiring.png"], """
 <p>Pick one light sensor and one lamp per node:</p>
 <ul>
-<li><b>PIR:</b> 5 V and GND, OUT to GPIO 27 (S3: GPIO 4). The HC-SR501's output is 3.3 V, so it goes straight to the ESP32. Set its jumper to "repeat trigger" (H).</li>
-<li><b>LDR module:</b> 3.3 V, GND, AO to GPIO 34 (S3: GPIO 1). It must be an ADC1 pin: ADC2 can't be read while Wi-Fi is on. An LDR reads 0 to 100 %, not lux.</li>
+<li><b>PIR:</b> on most HC-SR501 boards the pins are GND, OUT, VCC (the labels are under the white dome: it pops off). VCC to 5 V, OUT to GPIO 25 (S3: GPIO 4). The output is 3.3 V, so it goes straight to the ESP32. Set the jumper to H (repeat trigger) and the time pot fully anticlockwise: the sketch does the hold.</li>
+<li><b>LDR module:</b> 3.3 V (not 5 V), GND, signal to GPIO 34 (S3: GPIO 1). It must be an ADC1 pin: ADC2 can't be read while Wi-Fi is on. An LDR reads 0 to 100 %, not lux. Some modules (the KY-018 type) read lower in brighter light: cover it, and if the % goes up, set LDR_INVERT in config.h.</li>
 <li><b>or BH1750:</b> 3.3 V, GND, SDA/SCL to 21/22 (S3: 8/9). It reads real lux, and because it's on I2C the sketch knows when it stops answering.</li>
 <li><b>WS2812 pixels:</b> DIN through 330 ohms to GPIO 26 (S3: GPIO 48 is the onboard RGB LED), 5 V and GND from the supply, with a 1000 uF capacitor across the strip's power.</li>
-<li><b>or a 12 V LED lamp:</b> an IRLB8721 MOSFET (fully on from a 3.3 V gate): gate through 100 ohms from GPIO 25 (S3: GPIO 5) with 10 k to GND, lamp between +12 V and the drain, source to GND. GND is shared with the ESP32. A buck converter makes the ESP32's 5 V from the same 12 V, which suits a solar battery nicely.</li>
+<li><b>or a 12 V LED lamp:</b> an IRLB8721 MOSFET (fully on from a 3.3 V gate): gate through 100 ohms from GPIO 32 (S3: GPIO 5) with 10 k to GND, lamp between +12 V and the drain, source to GND. GND is shared with the ESP32. A buck converter makes the ESP32's 5 V from the same 12 V, which suits a solar battery nicely.</li>
 </ul>
-<p><b>Mains floodlights:</b> only through a listed relay or smart-switch module, and never with PWM. You lose the dimming: ON or OFF.</p>
+<p><b>Just testing?</b> You don't need a lamp at all: with LAMP_BUILTIN (the default on a classic ESP32) the board's own LED on GPIO 2 glows, brightens and flashes exactly as a floodlight would.</p><p><b>Mains floodlights:</b> only through a listed relay or smart-switch module, and never with PWM. You lose the dimming: ON or OFF.</p>
 <p><b>Where the light sensor goes:</b> shaded, looking at the sky, never at its own lamp. Step 4 shows what happens if it can see the lamp anyway.</p>
 """),
     ("Is It Dark? Hysteresis and a Settle Timer", ["dusk-hysteresis.png"], """
@@ -125,7 +125,7 @@ else if (now - since &gt;= settle) ... it's dusk (or dawn)</pre>
 <p>Open firmware/yard_light/yard_light.ino, then:</p>
 <ol>
 <li>Copy <b>secrets.example.h</b> to <b>secrets.h</b> and put in your Wi-Fi and broker details (and the broker's CA certificate, for TLS on port 8883).</li>
-<li>In <b>config.h</b>: NODE_NAME (one name per lamp, e.g. driveway, backdoor), your light sensor (SENSOR_LDR or SENSOR_BH1750), your lamp (LAMP_PIXELS with the number of LEDs, or LAMP_PWM), and your latitude, longitude and time zone.</li>
+<li>In <b>config.h</b>: NODE_NAME (one name per lamp, e.g. driveway, backdoor), your light sensor (SENSOR_LDR or SENSOR_BH1750), your lamp (LAMP_BUILTIN for the board's own LED, LAMP_PIXELS with the number of LEDs, or LAMP_PWM), and your latitude, longitude and time zone.</li>
 <li>Pick your board (ESP32 Dev Module or ESP32S3 Dev Module) and upload. On an S3 with native USB, set USB CDC On Boot: Enabled to see the serial monitor.</li>
 </ol>
 <p>The serial monitor shows "MQTT connected" and each event as it happens. Cover the light sensor with your hand for 2 minutes and the lamp goes to its glow; wave at the PIR and it goes to full. (The PIR needs its 60 seconds first.)</p>

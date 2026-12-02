@@ -142,7 +142,11 @@ bool readLight(float* value) {
   uint32_t sum = 0;
   for (int i = 0; i < 8; i++) sum += analogRead(PIN_LDR);
   float raw = sum / 8.0f;
+#if defined(LDR_INVERT)
+  *value = (4095.0f - raw) * 100.0f / 4095.0f;   // this module reads lower in brighter light
+#else
   *value = raw * 100.0f / 4095.0f;
+#endif
   // A reading stuck at 0 for a minute means a broken wire or a dead module.
   // (A floating pin can read anything, so an LDR can't report every fault; a BH1750 can.)
   if (raw > 2) { zeroSince = 0; return true; }

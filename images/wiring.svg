@@ -7,16 +7,16 @@
 <text x="600" y="155" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">ESP32</text>
 <text x="600" y="185" font-size="18" text-anchor="middle" fill="#cfe0f0">DevKit or S3-DevKitC</text>
 <g font-size="21" fill="#ffffff">
-<text x="460" y="250">3V3</text><text x="460" y="300">GND</text><text x="460" y="370">GPIO27 (4)</text>
+<text x="460" y="250">3V3</text><text x="460" y="300">GND</text><text x="460" y="370">GPIO25 (4)</text>
 <text x="460" y="450">GPIO34 (1)</text><text x="460" y="520">GPIO21 (8) SDA</text><text x="460" y="560">GPIO22 (9) SCL</text>
 <text x="740" y="250" text-anchor="end">5V / VIN</text><text x="740" y="300" text-anchor="end">GND</text>
-<text x="740" y="400" text-anchor="end">GPIO26 (48*)</text><text x="740" y="610" text-anchor="end">GPIO25 (5)</text>
+<text x="740" y="400" text-anchor="end">GPIO26 (48*)</text><text x="740" y="610" text-anchor="end">GPIO32 (5)</text>
 </g>
 
 <!-- PIR -->
 <rect x="40" y="320" width="300" height="100" rx="12" fill="#ffffff" stroke="#d62728" stroke-width="4"/>
 <text x="190" y="355" font-size="24" font-weight="bold" text-anchor="middle" fill="#d62728">PIR (HC-SR501)</text>
-<text x="190" y="385" font-size="18" text-anchor="middle" fill="#444">VCC 5V · OUT · GND</text>
+<text x="190" y="385" font-size="18" text-anchor="middle" fill="#444">GND · OUT · VCC 5V (check the label)</text>
 <text x="190" y="408" font-size="16" text-anchor="middle" fill="#666">OUT is 3.3 V: safe on the ESP32</text>
 <line x1="340" y1="365" x2="455" y2="365" stroke="#d62728" stroke-width="4"/>
 

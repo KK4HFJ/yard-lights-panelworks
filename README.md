@@ -48,16 +48,17 @@ Any ESP32 or ESP32-S3, Arduino core 3.x. Libraries: PubSubClient, ArduinoJson 7,
 
 | | Classic ESP32 | ESP32-S3 |
 |---|---|---|
-| PIR (HC-SR501 or AM312) OUT | GPIO 27 | GPIO 4 |
+| PIR (HC-SR501 or AM312) OUT | GPIO 25 | GPIO 4 |
 | LDR module AO (ADC1) | GPIO 34 | GPIO 1 |
 | or BH1750 SDA / SCL | 21 / 22 | 8 / 9 |
 | WS2812 pixels DIN | GPIO 26 | GPIO 48 (onboard RGB) |
-| or 12 V lamp MOSFET gate | GPIO 25 | GPIO 5 |
+| or 12 V lamp MOSFET gate | GPIO 32 | GPIO 5 |
+| or the onboard LED (`LAMP_BUILTIN`, the classic default) | GPIO 2 | (S3 default: RGB on 48) |
 
 ![Wiring](images/wiring.png)
 
-In `config.h`: `NODE_NAME`, one of `SENSOR_LDR` / `SENSOR_BH1750`, one of `LAMP_PIXELS n` /
-`LAMP_PWM`, your latitude, longitude and time zone. Axiometa Genesis Mini: add
+In `config.h`: `NODE_NAME`, one of `SENSOR_LDR` / `SENSOR_BH1750`, one of `LAMP_BUILTIN` /
+`LAMP_PIXELS n` / `LAMP_PWM`, `LDR_INVERT` if your LDR module reads lower in light, your latitude, longitude and time zone. Axiometa Genesis Mini: add
 `#define BOARD_AXIOMETA` above the pin section.
 
 **Safety:** mains floodlights only through a listed relay or smart-switch module, never PWM.

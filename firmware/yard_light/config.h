@@ -12,12 +12,23 @@
 #if !defined(SENSOR_LDR) && !defined(SENSOR_BH1750)
   #define SENSOR_LDR      // the default
 #endif
+// Some LDR modules (the KY-018 type: pins S, +, -) read LOWER in brighter light. Cover the
+// LDR: if the "light" % goes UP, uncomment this (or swap the module's + and - wires).
+// #define LDR_INVERT
 
 // ---- Lamp: pick one ------------------------------------------------------------------
-// #define LAMP_PIXELS 30  // WS2812 / NeoPixel LEDs: how many (1 = a dev board's onboard RGB LED)
+// #define LAMP_BUILTIN    // the board's own LED on GPIO 2 (classic ESP32 DevKit), dimmed by PWM
+// #define LAMP_PIXELS 30  // WS2812 / NeoPixel LEDs: how many (1 = an S3 board's onboard RGB LED)
 // #define LAMP_PWM        // a 12 V LED lamp through a logic-level MOSFET (see the wiring diagram)
-#if !defined(LAMP_PIXELS) && !defined(LAMP_PWM)
-  #define LAMP_PIXELS 1   // the default: the board's own RGB LED, for a bench test
+#if !defined(LAMP_PIXELS) && !defined(LAMP_PWM) && !defined(LAMP_BUILTIN)
+  #if defined(CONFIG_IDF_TARGET_ESP32S3) || defined(BOARD_AXIOMETA)
+    #define LAMP_PIXELS 1 // the default on an S3: its onboard RGB LED, for a bench test
+  #else
+    #define LAMP_BUILTIN  // the default on a classic ESP32: its onboard LED
+  #endif
+#endif
+#if defined(LAMP_BUILTIN)
+  #define LAMP_PWM        // the onboard LED is driven like the MOSFET lamp, on its own pin
 #endif
 
 // Warm white for pixels (R, G, B at full). Pure white on cheap strips looks blue outdoors.
@@ -41,12 +52,17 @@
   #define PIN_PIXELS  48                    // onboard RGB LED (38 on some v1.1 boards)
   #define PIN_LAMP    5
 #else                                       // classic ESP32 DevKit (WROOM-32)
-  #define PIN_PIR     27
+  #define PIN_PIR     25
   #define PIN_LDR     34                    // ADC1, input only
   #define PIN_SDA     21
   #define PIN_SCL     22
   #define PIN_PIXELS  26
-  #define PIN_LAMP    25
+  #define PIN_LAMP    32
+#endif
+
+#if defined(LAMP_BUILTIN)
+  #undef PIN_LAMP
+  #define PIN_LAMP    2                     // the classic DevKit's onboard LED (blue on most)
 #endif
 
 // ---- Where you are (for the sunrise/sunset back-up) -------------------------------------
