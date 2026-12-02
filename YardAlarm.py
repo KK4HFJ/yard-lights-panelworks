@@ -270,6 +270,8 @@ def show(f):
                     f"light {s.get('light', '?')} {s.get('unit', '')}\n"
                     f"{'MOTION' if s.get('motion') else 'quiet'}\n"
                     f"switch {s.get('manual', '?')}")
+            if s.get("netfix"):
+                text += f"\nnet restarts {s['netfix']}"
         f[f"lbl{key}"].Caption = text
         sun = f"sun {s.get('rise', '--:--')} - {s.get('set', '--:--')}" if s else ""
         if s and not s.get("light_ok", True):

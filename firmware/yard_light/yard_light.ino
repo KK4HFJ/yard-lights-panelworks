@@ -47,6 +47,9 @@ struct InMsg  { char topic[64]; char payload[200]; };
 QueueHandle_t outQ, inQ;
 volatile bool mqttUp = false;
 volatile int  wifiRssi = 0;
+volatile uint32_t netBeat = 0;     // the network task stamps this every pass; the loop watches it
+volatile bool wifiUp = false;
+uint32_t netfixCount = 0;          // watchdog restarts so far, kept in Preferences
 
 void send(const String& topic, const String& payload, bool retain) {
   OutMsg m;
@@ -75,7 +78,10 @@ void onMessage(char* topic, byte* payload, unsigned int len) {
 void netTask(void*) {
 #ifdef MQTT_CA
   net.setCACert(MQTT_CA);
+  net.setHandshakeTimeout(10);      // seconds (the core's default is 120)
 #endif
+  net.setTimeout(5000);             // ms, for every socket read and write (default 30 s):
+                                    // a dead socket mustn't hold the task for minutes
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMessage);
   mqtt.setBufferSize(512);
@@ -85,7 +91,9 @@ void netTask(void*) {
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   uint32_t lastTry = 0;
   for (;;) {
-    if (WiFi.status() == WL_CONNECTED) {
+    netBeat = millis();
+    wifiUp = WiFi.status() == WL_CONNECTED;
+    if (wifiUp) {
       wifiRssi = WiFi.RSSI();
       if (!mqtt.connected()) {
         mqttUp = false;
@@ -109,7 +117,10 @@ void netTask(void*) {
       } else {
         mqtt.loop();
         OutMsg m;
-        while (xQueueReceive(outQ, &m, 0) == pdTRUE) mqtt.publish(m.topic, m.payload, m.retain);
+        while (xQueueReceive(outQ, &m, 0) == pdTRUE) {
+          netBeat = millis();
+          if (!mqtt.publish(m.topic, m.payload, m.retain)) { mqtt.disconnect(); break; }   // reconnect next pass
+        }
       }
     } else {
       mqttUp = false;
@@ -294,6 +305,7 @@ void publishState(bool force) {
   d["testing"] = logic.testing();
   d["rise"] = localHHMM(riseUtc); d["set"] = localHHMM(setUtc);
   d["rssi"] = wifiRssi; d["up"] = millis() / 1000;
+  d["netfix"] = netfixCount;                     // watchdog restarts so far (0 is good)
   String clk = localClock();
   if (clk.length()) d["clock"] = clk;
   String s; serializeJson(d, s);
@@ -316,6 +328,28 @@ void publishEvents(uint16_t ev) {
   }
 }
 
+// ---- network watchdog --------------------------------------------------------------------
+// On the bench (2 Dec) the MQTT side once went quiet with no error and no retry while the
+// lights carried on, until a reset. So the light loop watches the network task: if it stops
+// ticking for 90 s, or Wi-Fi is up but MQTT has been down for 10 minutes, the board restarts.
+// The lamp is dark for about a second; the arm mode and settings come back from flash.
+uint32_t mqttDownSince = 0;
+void netWatchdog(uint32_t now) {
+  if (now < 120000) return;                                  // give it 2 minutes after boot
+  const char* why = nullptr;
+  // signed: the task may stamp netBeat just after we read millis(), which must not wrap
+  if ((int32_t)(now - netBeat) > 90000) why = "network task stuck 90 s";
+  if (mqttUp || !wifiUp) mqttDownSince = 0;
+  else if (!mqttDownSince) mqttDownSince = now;
+  else if (now - mqttDownSince > 600000) why = "Wi-Fi up, no MQTT for 10 min";
+  if (!why) return;
+  Serial.printf("watchdog: %s, restarting\n", why);
+  prefs.putUInt("netfix", netfixCount + 1);
+  prefs.putString("why", why);
+  delay(100);
+  ESP.restart();
+}
+
 // ---- setup and loop ---------------------------------------------------------------------------
 float shown = 0;           // what the lamp is showing now (it fades towards the target)
 uint32_t lastLoop = 0, lastSense = 0;
@@ -333,6 +367,9 @@ void setup() {
 #endif
   lampBegin();
   loadSettings();
+  netfixCount = prefs.getUInt("netfix", 0);
+  String lastWhy = prefs.getString("why", "");
+  if (lastWhy.length()) { Serial.printf("last watchdog restart: %s (%lu so far)\n", lastWhy.c_str(), (unsigned long)netfixCount); prefs.remove("why"); }
 
   readLight(&lightNow);
   logic.begin(millis(), lightNow < logic.cfg.dark_on);   // decide at power-up, no settle wait
@@ -373,4 +410,5 @@ void loop() {
   lampWrite(shown);
 
   publishState(ev != 0);
+  netWatchdog(now);
 }
