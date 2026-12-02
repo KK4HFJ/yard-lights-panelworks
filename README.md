@@ -57,7 +57,7 @@ Any ESP32 or ESP32-S3, Arduino core 3.x. Libraries: PubSubClient, ArduinoJson 7,
 
 ![Wiring](images/wiring.png)
 
-Tested on real hardware (2 Dec 2026): an Axiometa Genesis Mini (`BOARD_AXIOMETA`: CDS in P4, 5x5 matrix in P3 as the lamp) and a classic ESP32 (HC-SR501 on GPIO 25, KY-018 CDS on GPIO 34 with `LDR_INVERT`, onboard LED). Keep the PIR ~20 cm from the ESP32 and start with both its pots fully anticlockwise; next to the board it false-triggered.
+Tested on real hardware (2 Dec 2026): an Axiometa Genesis Mini (`BOARD_AXIOMETA`: CDS in P4, 5x5 matrix in P3 as the lamp) and a classic ESP32 (HC-SR501 on GPIO 25, KY-018 CDS on GPIO 34 with `LDR_INVERT`, onboard LED). Power the HC-SR501 from 5 V (VIN), not 3.3 V: it's rated 4.5-20 V, and on the bench at 3.3 V (jumper L) it false-triggered every 3.5 s. Start with both its pots fully anticlockwise and keep it a little away from the ESP32's antenna.
 
 In `config.h`: `NODE_NAME` (or build with `-DNODE_NAME=\"backdoor\"`), one of `SENSOR_LDR` / `SENSOR_BH1750`, one of `LAMP_BUILTIN` /
 `LAMP_PIXELS n` / `LAMP_PWM`, `LDR_INVERT` if your LDR module reads lower in light, your latitude, longitude and time zone. Axiometa Genesis Mini: add
