@@ -1,0 +1,4 @@
+firmware/yard_light/secrets.h
+*.db
+__pycache__/
+test/test_yardlight

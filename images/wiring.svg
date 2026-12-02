@@ -1,0 +1,64 @@
+<svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850" font-family="DejaVu Sans, Arial, sans-serif">
+<rect width="1200" height="850" fill="#f6f7f9"/>
+<text x="600" y="52" font-size="38" font-weight="bold" text-anchor="middle" fill="#1d2733">Wiring (classic ESP32 pins; S3 pins in brackets)</text>
+
+<!-- ESP32 -->
+<rect x="440" y="110" width="320" height="560" rx="16" fill="#1d3b5c" stroke="#0e2238" stroke-width="4"/>
+<text x="600" y="155" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">ESP32</text>
+<text x="600" y="185" font-size="18" text-anchor="middle" fill="#cfe0f0">DevKit or S3-DevKitC</text>
+<g font-size="21" fill="#ffffff">
+<text x="460" y="250">3V3</text><text x="460" y="300">GND</text><text x="460" y="370">GPIO27 (4)</text>
+<text x="460" y="450">GPIO34 (1)</text><text x="460" y="520">GPIO21 (8) SDA</text><text x="460" y="560">GPIO22 (9) SCL</text>
+<text x="740" y="250" text-anchor="end">5V / VIN</text><text x="740" y="300" text-anchor="end">GND</text>
+<text x="740" y="400" text-anchor="end">GPIO26 (48*)</text><text x="740" y="610" text-anchor="end">GPIO25 (5)</text>
+</g>
+
+<!-- PIR -->
+<rect x="40" y="320" width="300" height="100" rx="12" fill="#ffffff" stroke="#d62728" stroke-width="4"/>
+<text x="190" y="355" font-size="24" font-weight="bold" text-anchor="middle" fill="#d62728">PIR (HC-SR501)</text>
+<text x="190" y="385" font-size="18" text-anchor="middle" fill="#444">VCC 5V · OUT · GND</text>
+<text x="190" y="408" font-size="16" text-anchor="middle" fill="#666">OUT is 3.3 V: safe on the ESP32</text>
+<line x1="340" y1="365" x2="455" y2="365" stroke="#d62728" stroke-width="4"/>
+
+<!-- LDR -->
+<rect x="40" y="430" width="300" height="70" rx="12" fill="#ffffff" stroke="#1f77b4" stroke-width="4"/>
+<text x="190" y="462" font-size="22" font-weight="bold" text-anchor="middle" fill="#1f77b4">LDR module: AO</text>
+<text x="190" y="488" font-size="16" text-anchor="middle" fill="#444">VCC 3V3 · GND (ADC1 pin only)</text>
+<line x1="340" y1="445" x2="455" y2="445" stroke="#1f77b4" stroke-width="4"/>
+
+<!-- BH1750 -->
+<rect x="40" y="510" width="300" height="80" rx="12" fill="#ffffff" stroke="#1f77b4" stroke-width="4" stroke-dasharray="10 6"/>
+<text x="190" y="545" font-size="22" font-weight="bold" text-anchor="middle" fill="#1f77b4">or BH1750: SDA, SCL</text>
+<text x="190" y="573" font-size="16" text-anchor="middle" fill="#444">VCC 3V3 · GND · address 0x23</text>
+<line x1="340" y1="530" x2="455" y2="515" stroke="#1f77b4" stroke-width="3" stroke-dasharray="8 5"/>
+<line x1="340" y1="565" x2="455" y2="555" stroke="#1f77b4" stroke-width="3" stroke-dasharray="8 5"/>
+
+<!-- pixels -->
+<rect x="860" y="340" width="310" height="120" rx="12" fill="#ffffff" stroke="#e08a00" stroke-width="4"/>
+<text x="1015" y="375" font-size="22" font-weight="bold" text-anchor="middle" fill="#a35f00">Lamp A: WS2812 pixels</text>
+<text x="1015" y="403" font-size="17" text-anchor="middle" fill="#444">DIN through 330 Ω · 5 V supply</text>
+<text x="1015" y="427" font-size="17" text-anchor="middle" fill="#444">1000 µF across 5 V at the strip</text>
+<text x="1015" y="450" font-size="15" text-anchor="middle" fill="#666">*S3: 48 = the onboard RGB LED</text>
+<line x1="745" y1="395" x2="860" y2="395" stroke="#e08a00" stroke-width="4"/>
+
+<!-- MOSFET -->
+<rect x="850" y="495" width="335" height="185" rx="12" fill="#ffffff" stroke="#e08a00" stroke-width="4" stroke-dasharray="10 6"/>
+<text x="1015" y="535" font-size="22" font-weight="bold" text-anchor="middle" fill="#a35f00">or Lamp B: 12 V LED</text>
+<text x="1015" y="563" font-size="17" text-anchor="middle" fill="#444">IRLB8721 (logic-level) MOSFET</text>
+<text x="1015" y="587" font-size="17" text-anchor="middle" fill="#444">gate: 100 Ω from GPIO, 10 kΩ to GND</text>
+<text x="1015" y="611" font-size="17" text-anchor="middle" fill="#444">lamp + to 12 V, lamp - to drain</text>
+<text x="1015" y="635" font-size="17" text-anchor="middle" fill="#444">source to GND, shared with ESP32</text>
+<text x="1015" y="659" font-size="15" text-anchor="middle" fill="#666">12 V to 5 V buck powers the ESP32</text>
+<line x1="745" y1="603" x2="860" y2="590" stroke="#e08a00" stroke-width="4" stroke-dasharray="8 5"/>
+
+<!-- power -->
+<line x1="745" y1="245" x2="860" y2="245" stroke="#1d2733" stroke-width="4"/>
+<text x="870" y="252" font-size="19" fill="#1d2733">5 V supply (+ PIR VCC, pixels)</text>
+<line x1="745" y1="295" x2="860" y2="295" stroke="#1d2733" stroke-width="4"/>
+<text x="870" y="302" font-size="19" fill="#1d2733">GND: everything shares it</text>
+
+<text x="600" y="725" font-size="21" text-anchor="middle" fill="#1d2733">Pick one light sensor and one lamp, then say which in config.h:</text>
+<text x="600" y="752" font-size="19" text-anchor="middle" fill="#1d2733">SENSOR_LDR or SENSOR_BH1750, LAMP_PIXELS or LAMP_PWM.</text>
+<text x="600" y="790" font-size="18" text-anchor="middle" fill="#555">Mains floodlights: only through a listed relay or smart-switch module, never PWM. No dimming then: ON or OFF.</text>
+<text x="600" y="822" font-size="18" text-anchor="middle" fill="#555">Light sensor: shaded, looking at the sky, never at the lamp.</text>
+</svg>
