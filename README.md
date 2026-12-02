@@ -61,7 +61,9 @@ Tested on real hardware (2 Dec 2026): an Axiometa Genesis Mini (`BOARD_AXIOMETA`
 
 In `config.h`: `NODE_NAME` (or build with `-DNODE_NAME=\"backdoor\"`), one of `SENSOR_LDR` / `SENSOR_BH1750`, one of `LAMP_BUILTIN` /
 `LAMP_PIXELS n` / `LAMP_PWM`, `LDR_INVERT` if your LDR module reads lower in light, your latitude, longitude and time zone. Axiometa Genesis Mini: add
-`#define BOARD_AXIOMETA` above the pin section.
+`#define BOARD_AXIOMETA` above the pin section, and build with
+`esp32:esp32:axiometa_genesis_mini:USBMode=hwcdc,CDCOnBoot=cdc` (Hardware CDC and JTAG), so uploads reset
+the board without BOOT/RESET presses.
 
 **Safety:** mains floodlights only through a listed relay or smart-switch module, never PWM.
 This is a deterrent and a notifier, not a monitored alarm system.
