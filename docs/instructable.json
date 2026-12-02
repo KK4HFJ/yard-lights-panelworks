@@ -51,7 +51,9 @@
   },
   {
    "title": "Flash the ESP32",
-   "images": [],
+   "images": [
+    "https://raw.githubusercontent.com/KK4HFJ/yard-lights-panelworks/main/images/photo-axiometa-on-desk.jpg"
+   ],
    "html": "<p>In the Arduino IDE (ESP32 core 3.x), install three libraries from the Library Manager: <b>PubSubClient</b> (Nick O'Leary), <b>ArduinoJson</b> 7 (Benoit Blanchon) and <b>Adafruit NeoPixel</b>.</p><p>Open firmware/yard_light/yard_light.ino, then:</p><ol><li>Copy <b>secrets.example.h</b> to <b>secrets.h</b> and put in your Wi-Fi and broker details (and the broker's CA certificate, for TLS on port 8883).</li><li>In <b>config.h</b>: NODE_NAME (one name per lamp, e.g. driveway, backdoor), your light sensor (SENSOR_LDR or SENSOR_BH1750), your lamp (LAMP_BUILTIN for the board's own LED, LAMP_PIXELS with the number of LEDs, or LAMP_PWM), and your latitude, longitude and time zone.</li><li>Pick your board (ESP32 Dev Module or ESP32S3 Dev Module) and upload. On an S3 with native USB, set USB CDC On Boot: Enabled to see the serial monitor. On the Axiometa Genesis Mini, pick <b>USB Mode: Hardware CDC and JTAG</b> (arduino-cli: <code>esp32:esp32:axiometa_genesis_mini:USBMode=hwcdc,CDCOnBoot=cdc</code>): with the USB-OTG (TinyUSB) setting the uploader can't reset the chip, and every upload needs BOOT held, then RESET pressed afterwards. On other S3 boards the same applies: if an upload only works with BOOT held, press RESET once after it finishes.</li></ol><p>The serial monitor shows \"MQTT connected\" and each event as it happens. Cover the light sensor with your hand for 2 minutes and the lamp goes to its glow; wave at the PIR and it goes to full. (The PIR needs its 60 seconds first.)</p><p>It builds for the classic ESP32 at 77 % of the flash and the S3 at 75 %, with all six sensor and lamp combinations compiling cleanly with every warning on.</p>"
   },
   {
@@ -80,13 +82,15 @@
   },
   {
    "title": "Testing It, and Going Further",
-   "images": [],
+   "images": [
+    "https://raw.githubusercontent.com/KK4HFJ/yard-lights-panelworks/main/images/photo-night-full.jpg"
+   ],
    "html": "<p>Everything in this project is tested before it touches a ladder:</p><ul><li><b>53 checks</b> of the logic and the sun maths on a PC (test/test_yardlight.cpp): dusk and dawn, the cloud, the self-light test, motion and hold, the alarm flash, manual override, sensor faults, the millis() wrap, and the sun for three places on three dates.</li><li><b>A parity test</b> proving the simulator's Python logic gives the same answers as the C++ on 60 random nights.</li><li><b>Nine hardware checks</b> on the two real nodes over TLS: boot, sensor readings, dusk, motion and hold, dawn, the alarm flash and arming across a reset, manual switching, the panel, and losing the broker. All passed after one fix (the empty-message disarm).</li><li><b>35 end-to-end checks</b> of the panel against the simulator, driven through PanelWorks' built-in MCP server the way a person would click it: arming, exit delay, alarm, flashing, disarm, TROUBLE, sensor fault, the log.</li></ul><p>Ideas for next:</p><ul><li><b>More zones:</b> add a node name to ZONES at the top of YardAlarm.py and give it a spot on the map.</li><li><b>A siren:</b> the alarm event is on MQTT, so a relay node can sound a siren on home/yard/+/event.</li><li><b>A broker with TLS:</b> start YardAlarm-tls.json instead, with YARD_CA pointing at your broker's CA certificate.</li><li><b>Your phone:</b> python -m panelworks YardAlarm.json --web --pin 4321 serves the panel to your phone on the home Wi-Fi.</li><li><b>Solar:</b> the 12 V version runs straight off a small solar battery; the glow at 1.5 % power costs almost nothing.</li></ul><p>All the code, the simulator, the tests and these screenshots are MIT-licensed on GitHub: <a href=\"https://github.com/KK4HFJ/yard-lights-panelworks\">https://github.com/KK4HFJ/yard-lights-panelworks</a>. Questions and improvements are welcome in the comments.</p><p>73, Steve KK4HFJ</p>"
   }
  ],
- "cover": "https://raw.githubusercontent.com/KK4HFJ/yard-lights-panelworks/main/images/photo-axiometa-on-desk.jpg",
+ "cover": "https://raw.githubusercontent.com/KK4HFJ/yard-lights-panelworks/main/images/photo-night-cover.jpg",
  "intro_images": [
-  "https://raw.githubusercontent.com/KK4HFJ/yard-lights-panelworks/main/images/photo-axiometa-on-desk.jpg",
+  "https://raw.githubusercontent.com/KK4HFJ/yard-lights-panelworks/main/images/photo-night-cover.jpg",
   "https://raw.githubusercontent.com/KK4HFJ/yard-lights-panelworks/main/images/panel-alarm.png"
  ]
 }

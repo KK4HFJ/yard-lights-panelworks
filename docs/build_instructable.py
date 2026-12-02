@@ -120,7 +120,7 @@ else if (now - since &gt;= settle) ... it's dusk (or dawn)</pre>
 <p>One lesson from the bench: the node only accepts the exact words OFF, HOME and AWAY. My first version treated anything else as OFF, and clearing the retained mode on the broker sends an empty message, which quietly disarmed the yard. Now an empty or garbled message is ignored, and the saved mode stays put.</p><p>The alarm decision is made on the node, not the panel, so with the PC off the lamps still flash at an intruder. The panel is how you hear about it.</p>
 <p>And when you switch a lamp ON or OFF by hand from the panel, it goes back to AUTO by itself after an hour, so nobody leaves the porch light off for a week by accident. An alarm overrides a manual OFF.</p>
 """),
-    ("Flash the ESP32", [], """
+    ("Flash the ESP32", ["photo-axiometa-on-desk.jpg"], """
 <p>In the Arduino IDE (ESP32 core 3.x), install three libraries from the Library Manager: <b>PubSubClient</b> (Nick O'Leary), <b>ArduinoJson</b> 7 (Benoit Blanchon) and <b>Adafruit NeoPixel</b>.</p>
 <p>Open firmware/yard_light/yard_light.ino, then:</p>
 <ol>
@@ -163,7 +163,7 @@ mosquitto_pub -t sim/yard/backdoor/fault -m 1</pre>
 <p>Both turned out to matter. To test it, my broker's login for the lamps was switched off for 3 minutes. Mosquitto dropped both nodes, but it doesn't send a Last Will for clients it drops itself, so it was the 90-second heartbeat that put TROUBLE on the panel (the second screenshot is the real panel: TROUBLE at 02:39, back online the same minute). Meanwhile the lamps kept working on their own: three walks past the back door lit it, and the node sent those motion events, with their original times, the moment it reconnected.</p><p>One more lesson, from the node's side. Once, after I'd rewired the bench, the back-door node's MQTT side went quiet without a word: no error, no retry, while its lamp carried on working. The likely cause is a socket that died mid-write: the ESP32's network library will wait up to 30 seconds per write and 120 seconds for a TLS handshake by default. Now the node uses 5 s and 10 s limits, and the light loop keeps an eye on the network task: if it stops ticking for 90 seconds, or Wi-Fi is up but MQTT has been down for 10 minutes, the board restarts itself (the lamp is dark for about a second; the arm mode comes back from flash). Each node reports how many times that has happened, and the panel shows it, so a flaky node can't hide.</p><p>The lamp on the map turns amber, its frame says "no word from the node", and the alarm frame says which node it is. When it comes back, TROUBLE clears by itself, and both ends are in the log.</p>
 <p>Real alarm panels have done this for decades with end-of-line resistors on every zone. MQTT gives us the same idea for free.</p>
 """),
-    ("Testing It, and Going Further", [], f"""
+    ("Testing It, and Going Further", ["photo-night-full.jpg"], f"""
 <p>Everything in this project is tested before it touches a ladder:</p>
 <ul>
 <li><b>53 checks</b> of the logic and the sun maths on a PC (test/test_yardlight.cpp): dusk and dawn, the cloud, the self-light test, motion and hold, the alarm flash, manual override, sensor faults, the millis() wrap, and the sun for three places on three dates.</li>
@@ -199,7 +199,7 @@ def one_line(html):
 if __name__ == "__main__":
     data = {"title": TITLE, "intro": one_line(INTRO), "supplies": one_line(SUPPLIES),
             "steps": [{"title": t, "images": [RAW + i for i in imgs], "html": one_line(h)} for t, imgs, h in STEPS],
-            "cover": RAW + "photo-axiometa-on-desk.jpg",
-            "intro_images": [RAW + "photo-axiometa-on-desk.jpg", RAW + "panel-alarm.png"]}
+            "cover": RAW + "photo-night-cover.jpg",
+            "intro_images": [RAW + "photo-night-cover.jpg", RAW + "panel-alarm.png"]}
     json.dump(data, open("instructable.json", "w"), indent=1)
     print(len(TITLE), "chars in title;", len(data["steps"]), "steps")
